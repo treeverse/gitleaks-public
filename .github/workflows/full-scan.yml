@@ -46,4 +46,6 @@ jobs:
       - run: .gitleaks-public/scripts/install-gitleaks.sh
 
       - name: Scan full history
+        env:
+          CUSTOMER_NAMES: ${{ secrets.GITLEAKS_CUSTOMER_NAMES }}
         run: .gitleaks-public/scripts/scan.sh src

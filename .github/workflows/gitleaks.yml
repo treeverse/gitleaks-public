@@ -2,7 +2,8 @@
 name: gitleaks-public
 
 on:
-  pull_request:
+  # Gives fork PRs the names secret; PR code is only read, never run.
+  pull_request_target:
   merge_group:
 
 permissions:
@@ -33,4 +34,5 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          CUSTOMER_NAMES: ${{ secrets.GITLEAKS_CUSTOMER_NAMES }}
         run: .gitleaks-public/scripts/scan.sh src "$BASE..$HEAD"

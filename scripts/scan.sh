@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Usage: scan.sh <repo-dir> [git-log-range]
-# Default gitleaks rules + email rule, plus the scanned repo's own
-# .gitleaks.toml and .gitleaksignore. No range scans full history.
+# Usage: CUSTOMER_NAMES=... scan.sh <repo-dir> [git-log-range]
+# Default gitleaks rules + email and customer-name rules, plus the scanned
+# repo's own .gitleaks.toml and .gitleaksignore. No range scans full history.
 set -euo pipefail
 
 src="$(cd "$1" && pwd)"
@@ -11,6 +11,12 @@ gitleaks="${GITLEAKS_BIN:-gitleaks}"
 work="$(mktemp -d)"
 cfg="$work/gitleaks.toml"
 report="$work/report.json"
+
+# Fail closed: a missing list must not silently pass.
+if ! names_rule="$(python3 "$here/scripts/names-rule.py")"; then
+  echo "::error::Customer names list is missing (secret GITLEAKS_CUSTOMER_NAMES)."
+  exit 2
+fi
 
 # Repo config stays top-level; gitleaks drops targetRules allowlists of extended configs.
 {
@@ -22,6 +28,8 @@ report="$work/report.json"
     printf '[extend]\nuseDefault = true\n\n'
   fi
   cat "$here/rules/email.toml"
+  echo
+  echo "$names_rule"
 } > "$cfg"
 
 args=(git "$src" --config "$cfg" --gitleaks-ignore-path "$src"
