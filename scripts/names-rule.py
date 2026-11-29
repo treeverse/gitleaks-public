@@ -23,9 +23,14 @@ names = [
 if not names:
     sys.exit("CUSTOMER_NAMES is empty or missing")
 
-# Whole words, case-insensitive; "-" counts as a word char, so "acme-based" passes.
-EDGE = r"[^\w-]"
-alts = "|".join(re2_escape(n) for n in names)
+def phrase(name):
+    # Words joined by any whitespace, "-" or "_": "acme  corp", "acme-corp".
+    return r"[\s_-]+".join(re2_escape(w) for w in name.split())
+
+
+# Whole words, case-insensitive; "-" and "_" are separators, so "acme-prod" alerts.
+EDGE = r"[^0-9A-Za-z]"
+alts = "|".join(phrase(n) for n in names)
 pattern = rf"(?im)(?:^|{EDGE})({alts})(?:{EDGE}|$)"
 print('[[rules]]\nid = "customer-name"\ndescription = "Customer name"')
 print("regex = " + json.dumps(pattern))

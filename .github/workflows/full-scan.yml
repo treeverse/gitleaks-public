@@ -45,7 +45,8 @@ jobs:
 
       - run: .gitleaks-public/scripts/install-gitleaks.sh
 
+      # Public logs: customer names are scanned from gitleaks-private instead.
       - name: Scan full history
         env:
-          CUSTOMER_NAMES: ${{ secrets.GITLEAKS_CUSTOMER_NAMES }}
+          SKIP_NAMES: "1"
         run: .gitleaks-public/scripts/scan.sh src

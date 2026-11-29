@@ -27,23 +27,25 @@ On a finding, either remove the value or allow it in the PR's repo:
 
 Each repo keeps its own allowlists; this repo holds rules only. If a repo has a
 `.gitleaks.toml`, the check extends it, so its existing rules and allowlists apply.
-Customer names come from the org secret `GITLEAKS_CUSTOMER_NAMES`, synced from
-the private `treeverse/gitleaks-private` repo. Each line is matched as a whole
-phrase, case-insensitive, whole words only. A hyphen counts as part of a word: for
-a listed name `Acme`, `acme` alerts but `acme64`, `xacme` and `acme-based` don't.
-The check never prints a matched name, only file and line. If the secret is
-missing, the check fails.
+## Customer names
 
-Never write a real customer name in this repo, its PRs or issues; use
-placeholders like `Acme`.
+Names come from the org secret `GITLEAKS_CUSTOMER_NAMES`, synced from the private
+`treeverse/gitleaks-private` repo. Each list line matches as a whole phrase,
+case-insensitive, whole words only; words may be joined by whitespace, `-` or `_`. `-` and `_`
+are separators: for a listed `Acme`, `acme`, `acme-prod`, `acme_prod` and
+`s3://acme-lakefs` alert; `acme64` and `xacme` don't.
 
-Allow a name for a whole repo:
+- The check never prints a matched name, only file and line.
+- If the secret is missing, the check fails.
+- **Fork PRs skip this rule** (a notice says so): results would let anyone test
+  names against the list. Secrets and emails are still checked. Names merged
+  through forks are caught by the private full scan in `gitleaks-private`.
+- Never write a real customer name in this repo, its PRs or issues; use
+  placeholders like `Acme`.
 
-```toml
-[[allowlists]]
-targetRules = ["customer-name"]
-regexes = ['''(?i)^Acme$''']
-```
+**To allow a customer-name finding, use `.gitleaksignore`.** The fingerprint
+holds no name. Avoid a `customer-name` allowlist in `.gitleaks.toml`: the repo is
+public, so the regex would publish the name it allows.
 
 Allowlisted in the email rule for everyone: `example.com`, GitHub noreply,
 `git@...` remotes, `@2x` image names.
@@ -51,7 +53,8 @@ Allowlisted in the email rule for everyone: `example.com`, GitHub noreply,
 ## Layout
 
 - `.github/workflows/gitleaks.yml` — the required workflow.
-- `.github/workflows/full-scan.yml` — manual full-history report over all public repos.
+- `.github/workflows/full-scan.yml` — manual full-history report over all public
+  repos (secrets and emails; customer names run from `gitleaks-private`).
 - `rules/email.toml` — the email rule.
 - `scripts/names-rule.py` — builds the `customer-name` rule from the secret.
 - `scripts/scan.sh` — builds the config and runs gitleaks.

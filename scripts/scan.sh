@@ -2,6 +2,10 @@
 # Usage: CUSTOMER_NAMES=... scan.sh <repo-dir> [git-log-range]
 # Default gitleaks rules + email and customer-name rules, plus the scanned
 # repo's own .gitleaks.toml and .gitleaksignore. No range scans full history.
+# SKIP_NAMES=1: no customer-name rule. ONLY_NAMES=1: only that rule.
+#
+# SECURITY: <repo-dir> may be untrusted fork code next to a secret.
+# Never execute or source anything from it in this script or its job.
 set -euo pipefail
 
 src="$(cd "$1" && pwd)"
@@ -12,11 +16,16 @@ work="$(mktemp -d)"
 cfg="$work/gitleaks.toml"
 report="$work/report.json"
 
+names_rule=""
+if [ "${SKIP_NAMES:-}" = "1" ]; then
+  echo "::notice::Customer-name check skipped (fork PR or public full scan)."
 # Fail closed: a missing list must not silently pass.
-if ! names_rule="$(python3 "$here/scripts/names-rule.py")"; then
+elif ! names_rule="$(python3 "$here/scripts/names-rule.py")"; then
   echo "::error::Customer names list is missing (secret GITLEAKS_CUSTOMER_NAMES)."
   exit 2
 fi
+# List now lives only in the generated config.
+unset CUSTOMER_NAMES
 
 # Repo config stays top-level; gitleaks drops targetRules allowlists of extended configs.
 {
@@ -37,6 +46,9 @@ args=(git "$src" --config "$cfg" --gitleaks-ignore-path "$src"
   --report-format json --report-path "$report")
 if [ -n "$range" ]; then
   args+=(--log-opts "--no-merges $range")
+fi
+if [ "${ONLY_NAMES:-}" = "1" ]; then
+  args+=(--enable-rule customer-name)
 fi
 if ! (cd "$work" && "$gitleaks" "${args[@]}"); then
   echo "::error::gitleaks failed to run; check the repo's .gitleaks.toml is valid gitleaks v8 config."
