@@ -2,7 +2,6 @@
 name: gitleaks-public
 
 on:
-  # Runs in base context with secrets; PR code is only read, never run.
   pull_request_target:
   merge_group:
 
@@ -38,7 +37,6 @@ jobs:
           CUSTOMER_NAMES: ${{ secrets.GITLEAKS_CUSTOMER_NAMES }}
         run: .gitleaks-public/scripts/scan.sh src "$BASE..$HEAD"
 
-      # Forks never get the list: results would reveal which names are customers.
       - name: Scan fork PR commits (no customer names)
         if: ${{ github.event.pull_request.head.repo.fork }}
         env:
